@@ -930,6 +930,31 @@
       cursor: pointer;
     }
     .freq-chip:active { transform: scale(0.96); }
+    .shopping-essentials {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .shopping-essentials-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-right: 2px;
+    }
+    .essential-chip {
+      appearance: none;
+      border: 1px solid var(--accent-shopping);
+      background: var(--select-bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .essential-chip:active { transform: scale(0.96); }
     .shopping-list {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1294,6 +1319,9 @@
           <button type="button" class="mic-btn" id="shoppingMicBtn" aria-label="음성으로 입력" title="음성으로 입력">🎤</button>
           <button type="button" class="shopping-add-btn" id="shoppingAddBtn" aria-label="추가">+</button>
         </div>
+        <div class="shopping-essentials" id="shoppingEssentials">
+          <span class="shopping-essentials-label">📌 필수 메뉴</span>
+        </div>
         <div class="shopping-frequent" id="shoppingFrequent" hidden></div>
         <div class="shopping-list" id="shoppingListWrap">
           <div class="empty-state">불러오는 중...</div>
@@ -1395,6 +1423,7 @@
     var dismissedShoppingIds = {};
     var lastShoppingData = null;
     var CATEGORY_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#64748b'];
+    var ESSENTIAL_SHOPPING_ITEMS = ['계란', '우유', '사과', '양상추', '양배추', '불고기', '등심'];
     var CARD_COLORS = ['#2563eb', '#059669', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#65a30d', '#ea580c', '#475569'];
     var lastFocusedEl = null;
     var modalHistoryActive = false;
@@ -2226,6 +2255,25 @@
       freqWrap.hidden = !nowOpen;
       this.classList.toggle('active', nowOpen);
     });
+
+    (function setupEssentialShoppingItems() {
+      var wrap = document.getElementById('shoppingEssentials');
+      ESSENTIAL_SHOPPING_ITEMS.forEach(function (name) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'essential-chip';
+        btn.textContent = '+ ' + name;
+        btn.addEventListener('click', function () {
+          callApi('addShoppingItem', [name])
+            .then(function (data) {
+              renderShoppingList(data);
+              showToast('"' + name + '" 추가했어요.');
+            })
+            .catch(function (err) { showToast(err.message); });
+        });
+        wrap.appendChild(btn);
+      });
+    })();
 
     (function setupShoppingMic() {
       var SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
