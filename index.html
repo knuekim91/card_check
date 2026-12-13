@@ -1255,7 +1255,7 @@
           </div>
           <div>
             <label for="amountInput">금액</label>
-            <input type="number" id="amountInput" placeholder="0" min="0" step="1" required>
+            <input type="text" id="amountInput" inputmode="numeric" placeholder="0" required>
           </div>
         </div>
         <div class="two-col">
@@ -1419,6 +1419,17 @@
 
     function fmtWon(n) {
       return Math.round(n).toLocaleString('ko-KR') + '원';
+    }
+
+    function formatAmountDigits(value) {
+      var digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+      digits = digits.replace(/^0+(?=[0-9])/, '');
+      if (!digits) return '';
+      return Number(digits).toLocaleString('ko-KR');
+    }
+
+    function parseAmountValue(value) {
+      return String(value == null ? '' : value).replace(/[^0-9]/g, '');
     }
 
     function showToast(msg) {
@@ -1683,7 +1694,7 @@
       document.getElementById('dateInput').value = exp.dateISO;
       document.getElementById('categorySelect').value = exp.category || '기타';
       document.getElementById('itemInput').value = exp.item;
-      document.getElementById('amountInput').value = exp.amount;
+      document.getElementById('amountInput').value = formatAmountDigits(exp.amount);
       document.getElementById('submitBtn').textContent = '수정 완료';
       document.getElementById('cancelEditBtn').style.display = 'inline-block';
       document.getElementById('expenseFormTitle').textContent = '지출 내역 수정';
@@ -1983,13 +1994,31 @@
       exitEditMode();
     });
 
+    document.getElementById('amountInput').addEventListener('input', function (ev) {
+      var input = ev.target;
+      var cursorPos = input.selectionStart;
+      var digitsBeforeCursor = input.value.slice(0, cursorPos).replace(/[^0-9]/g, '').length;
+      var formatted = formatAmountDigits(input.value);
+      input.value = formatted;
+      var count = 0, newPos = formatted.length;
+      if (digitsBeforeCursor === 0) {
+        newPos = 0;
+      } else {
+        for (var i = 0; i < formatted.length; i++) {
+          if (/[0-9]/.test(formatted[i])) count++;
+          if (count === digitsBeforeCursor) { newPos = i + 1; break; }
+        }
+      }
+      input.setSelectionRange(newPos, newPos);
+    });
+
     document.getElementById('expenseForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var cardId = document.getElementById('cardSelect').value;
       var date = document.getElementById('dateInput').value;
       var category = document.getElementById('categorySelect').value;
       var item = document.getElementById('itemInput').value;
-      var amount = document.getElementById('amountInput').value;
+      var amount = parseAmountValue(document.getElementById('amountInput').value);
       var submitBtn = document.getElementById('submitBtn');
       var wasEditing = !!editingId;
       var idBeingEdited = editingId;
@@ -2058,7 +2087,7 @@
 
     function applyReceiptResult_(result) {
       if (result.dateISO) document.getElementById('dateInput').value = result.dateISO;
-      if (result.amount) document.getElementById('amountInput').value = result.amount;
+      if (result.amount) document.getElementById('amountInput').value = formatAmountDigits(result.amount);
       if (result.item) document.getElementById('itemInput').value = result.item;
 
       var rawWrap = document.getElementById('receiptRawWrap');
